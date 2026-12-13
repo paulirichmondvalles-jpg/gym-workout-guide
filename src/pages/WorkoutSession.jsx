@@ -104,8 +104,9 @@ export default function WorkoutSession() {
     }
 
     setSessionStatus(prev => ({ ...prev, [dayKey]: status, [dateStr]: status }))
+    showToast('Session logged', { type: 'success' })
     navigate('/')
-  }, [day, dayKey, navigate, getSessionCompletion, setSessionStatus, user])
+  }, [day, dayKey, navigate, getSessionCompletion, setSessionStatus, user, showToast])
 
   const { show: showToast } = useToast()
 
