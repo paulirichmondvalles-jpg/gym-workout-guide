@@ -184,13 +184,13 @@ export default function WorkoutSession() {
           onClick={handleReset}
           className="flex-1 flex items-center justify-center gap-2 text-xs font-bold text-orange-400 bg-orange-500/10 border border-orange-500/30 rounded-xl px-4 py-3 hover:bg-orange-500/20 transition-colors"
         >
-          ↻ Reset Sets
+          ↻ Start Over
         </button>
         <button
           onClick={handleDone}
           className="flex-1 flex items-center justify-center gap-2 text-xs font-bold text-white bg-emerald-500 border border-emerald-500 rounded-xl px-4 py-3 hover:bg-emerald-400 transition-colors"
         >
-          Done ✓
+          Log Session ✓
         </button>
       </div>
 
