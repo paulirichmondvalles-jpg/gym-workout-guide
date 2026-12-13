@@ -207,11 +207,13 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   }, [endTime, timerStorageKey])
 
   const resetTimer = useCallback(() => {
+    const defaultSeconds = parseRestSeconds(exercise.rest)
     setIsTimerRunning(false)
     setEndTime(null)
-    setRemaining(0)
+    setSelectedDuration(defaultSeconds)
+    setRemaining(defaultSeconds)
     localStorage.removeItem(timerStorageKey())
-  }, [timerStorageKey])
+  }, [timerStorageKey, parseRestSeconds, exercise.rest])
 
   const selectDuration = useCallback((seconds) => {
     setIsTimerRunning(false)
