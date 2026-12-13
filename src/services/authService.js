@@ -62,10 +62,10 @@ const delay = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * Sign in with Google.
- * Tries signInWithPopup first (desktop-friendly). If popup is blocked
- * (common on mobile Safari), falls back to signInWithRedirect which
- * works on mobile browsers without popups.
- * After redirect, call getRedirectResult() on app load to retrieve the user.
+ * Uses signInWithPopup directly so mobile browsers preserve the user gesture
+ * and avoid the "missing initial state" error from signInWithRedirect on
+ * storage-partitioned mobile browsers (iOS Safari, Chrome mobile).
+ * If popup is blocked, surfaces a friendly error asking the user to allow popups.
  */
 export async function loginWithGoogle() {
   // Set persistence non-blocking so it never blocks the direct user gesture
@@ -77,12 +77,9 @@ export async function loginWithGoogle() {
     return mapFirebaseUser(result.user);
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
-      // Fallback to redirect for mobile Safari (popups blocked)
-      await setPersistence(auth, browserLocalPersistence);
-      await signInWithRedirect(auth, googleProvider);
-      // signInWithRedirect redirects the user away.
-      // The result is handled by getRedirectResult() on app load.
-      return null;
+      throw new Error(
+        'Pop-up blocked. Please allow pop-ups for this site, then tap Continue with Google again.'
+      );
     }
     throw error;
   }
