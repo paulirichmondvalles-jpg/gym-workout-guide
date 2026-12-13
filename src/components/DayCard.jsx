@@ -6,7 +6,7 @@ export default function DayCard({ day, shortDay, type, isRest, status }) {
 
   if (isRest) {
     return (
-      <div className="w-full flex items-center gap-4 rounded-2xl bg-zinc-900 border border-zinc-800 px-5 py-4 opacity-60">
+      <div className="w-full flex items-center gap-4 rounded-2xl bg-zinc-900 border border-zinc-800 px-5 py-4 opacity-60 ring-1 ring-zinc-700/50">
         <div className="flex flex-col items-center w-10 shrink-0">
           <span className="text-[10px] font-bold tracking-widest text-zinc-500">{shortDay}</span>
           <span className="text-2xl">😴</span>
