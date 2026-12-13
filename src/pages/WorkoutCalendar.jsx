@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
 import { SCHEDULE } from '../data/workouts'
 import { useSessionStatus } from '../App'
@@ -169,6 +170,7 @@ export default function WorkoutCalendar() {
         <p className="mt-4 text-[10px] text-zinc-500 text-center">
           Calendar is read-only. Use the Workout Session page to mark days Done / Partial / Missed.
         </p>
+        <Footer />
       </div>
     </div>
   )

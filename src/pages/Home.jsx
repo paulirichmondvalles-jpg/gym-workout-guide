@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Footer from '../components/Footer'
 import { SCHEDULE } from '../data/workouts'
 import DayCard from '../components/DayCard'
 import { useAuth } from '../context/AuthContext'
@@ -177,11 +178,7 @@ export default function Home() {
         })}
       </div>
 
-      {/* Educational / Attribution Footer */}
-      <p className="mt-8 pt-6 border-t border-zinc-800 text-[10px] text-zinc-600 text-center leading-relaxed">
-        Exercise demonstration videos belong to their respective owners and are
-        shared strictly for personal fitness and educational guidance.
-      </p>
+      <Footer />
     </div>
   )
 }

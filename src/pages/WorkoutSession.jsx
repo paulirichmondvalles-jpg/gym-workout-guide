@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom'
+import Footer from '../components/Footer'
 import { useRef, useCallback, useState, useEffect } from 'react'
 import { WORKOUTS, ACCENT, SCHEDULE } from '../data/workouts'
 import ExerciseCard from '../components/ExerciseCard'
@@ -194,11 +195,7 @@ export default function WorkoutSession() {
         </button>
       </div>
 
-      {/* Educational / Attribution Footer */}
-      <p className="px-4 pb-8 text-[10px] text-zinc-600 text-center leading-relaxed">
-        Exercise demonstration videos belong to their respective owners and are
-        shared strictly for personal fitness and educational guidance.
-      </p>
+      <Footer />
     </div>
   )
 }

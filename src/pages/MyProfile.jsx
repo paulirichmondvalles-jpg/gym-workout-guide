@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import Footer from '../components/Footer'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 
@@ -547,6 +548,7 @@ export default function MyProfile() {
         >
           Log Out
         </button>
+        <Footer />
       </div>
     </div>
   )
