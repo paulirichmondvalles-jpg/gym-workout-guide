@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSessionStatus } from '../App'
 import { savePR as fsSavePR, saveActiveSets, clearActiveSets, saveCalendarEntry, deleteCalendarEntry } from '../services/firestoreService'
 
-export default forwardRef(function ExerciseCard({ exercise, index, accentColor, dayKey }, ref) {
+export default forwardRef(function ExerciseCard({ exercise, index, accentColor, dayKey, activeTimerExerciseId, onTimerStart }, ref) {
   const ac = ACCENT[accentColor]
   const { user } = useAuth()
   const { sessionStatus, setSessionStatus } = useSessionStatus()
@@ -187,19 +187,24 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   }, [endTime])
 
   const startTimer = useCallback((duration = selectedDuration) => {
+    // Notify parent so it can pause any other running timer (single active timer enforcement)
+    onTimerStart?.(exercise.id)
+    // Mobile: resume AudioContext on user gesture (iOS requires this)
+    if (audioCtxRef.current) {
+      try { audioCtxRef.current.resume() } catch {}
+    } else {
+      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)()
+    }
     const newEndTime = Date.now() + duration * 1000
     localStorage.setItem(timerStorageKey(), JSON.stringify({ endTime: newEndTime }))
     if (Notification.permission === 'default' && !notificationRequested) {
       setNotificationRequested(true)
       Notification.requestPermission()
     }
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)()
-    }
     setEndTime(newEndTime)
     setRemaining(duration)
     setIsTimerRunning(true)
-  }, [selectedDuration, timerStorageKey, notificationRequested])
+  }, [selectedDuration, timerStorageKey, notificationRequested, exercise.id, onTimerStart])
 
   const pauseTimer = useCallback(() => {
     setIsTimerRunning(false)
@@ -242,6 +247,13 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
     }, 100)
     return () => clearInterval(timerRef.current)
   }, [isTimerRunning, endTime, getRemainingSeconds, playAlarm, exercise.name, timerStorageKey])
+
+  // Auto-pause this timer when another exercise's timer becomes the active one
+  useEffect(() => {
+    if (activeTimerExerciseId && activeTimerExerciseId !== exercise.id && isTimerRunning) {
+      pauseTimer()
+    }
+  }, [activeTimerExerciseId, exercise.id, isTimerRunning, pauseTimer])
 
   // Write YYYY-MM-DD key to localStorage + Firestore
   const writeDateKey = useCallback((status) => {
@@ -300,10 +312,11 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   }, [exercise.sets, storageKey, user])
 
   useImperativeHandle(ref, () => ({
+    pauseTimer,
     resetSets,
     getCompletedCount: () => completedSetsRef.current.filter(Boolean).length,
     getTotalSets: () => completedSetsRef.current.length,
-  }), [resetSets])
+  }), [pauseTimer, resetSets])
 
   return (
     <div className={`rounded-2xl bg-zinc-900 border border-zinc-800 p-4 ring-1 ${ac.ring}`}>
@@ -399,7 +412,7 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Timer button */}
           <button
             onClick={() => {

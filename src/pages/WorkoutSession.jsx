@@ -39,6 +39,20 @@ export default function WorkoutSession() {
   const ac = ACCENT[workout.accentColor]
   const cardRefs = useRef([])
 
+  // Single active rest timer across all exercises in this session
+  const [activeTimerExerciseId, setActiveTimerExerciseId] = useState(null)
+
+  const handleTimerStart = useCallback((startedExerciseId) => {
+    setActiveTimerExerciseId(startedExerciseId)
+    // Pause any other running timers (preserving their remaining time)
+    cardRefs.current.forEach((ref, i) => {
+      const ex = workout.exercises[i]
+      if (ref && ref.pauseTimer && ex.id !== startedExerciseId) {
+        ref.pauseTimer()
+      }
+    })
+  }, [workout.exercises])
+
   const getSessionCompletion = useCallback(() => {
     let totalSets = 0
     let checkedSets = 0
@@ -157,6 +171,8 @@ export default function WorkoutSession() {
               index={i}
               dayKey={dayKey}
               accentColor={workout.accentColor}
+              activeTimerExerciseId={activeTimerExerciseId}
+              onTimerStart={handleTimerStart}
             />
           ))
         )}
