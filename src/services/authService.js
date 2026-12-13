@@ -11,7 +11,6 @@
 
 import {
   signInWithPopup,
-  signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -19,7 +18,6 @@ import {
   onAuthStateChanged,
   browserLocalPersistence,
   setPersistence,
-  getRedirectResult,
 } from "firebase/auth";
 import { GoogleAuthProvider } from "firebase/auth";
 import { auth, db, googleProvider } from "../firebase/config";
@@ -226,4 +224,3 @@ export function mapFirebaseUser(firebaseUser) {
   };
 }
 
-export { getRedirectResult };
