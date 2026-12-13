@@ -5,6 +5,7 @@ import ExerciseCard from '../components/ExerciseCard'
 import { useSessionStatus, DAY_KEY_MAP } from '../App'
 import { useAuth } from '../context/AuthContext'
 import { saveCalendarEntry, deleteCalendarEntry } from '../services/firestoreService'
+import { useToast } from '../context/ToastContext'
 
 function todayDateStr() {
   const d = new Date()
@@ -91,8 +92,11 @@ export default function WorkoutSession() {
     navigate('/')
   }, [day, dayKey, navigate, getSessionCompletion, setSessionStatus, user])
 
+  const { show: showToast } = useToast()
+
   const handleReset = useCallback(() => {
     resetAllSets()
+    showToast('Sets have been reset', { type: 'success' })
 
     const dateStr = todayDateStr()
 
