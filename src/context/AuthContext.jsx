@@ -11,7 +11,7 @@ import {
 } from '../services/authService'
 import { getRedirectResult, onAuthStateChanged } from 'firebase/auth'
 import { auth } from '../firebase/config'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc, onSnapshot } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { createUserDocIfMissing } from '../services/firestoreService'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
     let cancelled = false
     let redirectDone = false
     let authStateDone = false
+    let snapshotUnsubscribe = null
 
     const tryFinish = () => {
       if (redirectDone && authStateDone && !cancelled) {
@@ -57,26 +58,50 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       authStateDone = true
       if (!firebaseUser) {
+        // Clean up Firestore snapshot listener on logout
+        if (snapshotUnsubscribe) {
+          snapshotUnsubscribe()
+          snapshotUnsubscribe = null
+        }
         setUser(null)
         tryFinish()
         return
       }
       const mappedUser = mapFirebaseUser(firebaseUser)
-      try {
-        const userDocRef = doc(db, 'users', firebaseUser.uid)
-        const userSnap = await getDoc(userDocRef)
-        if (userSnap.exists()) {
-          const data = userSnap.data()
-          mappedUser.profile = { ...mappedUser.profile, ...data }
-          mappedUser.isProfileComplete = data.isProfileComplete === true
-        }
-      } catch {}
       setUser(mappedUser)
+
+      // Step 3: Real-time Firestore listener for cross-device sync
+      // Keeps profile, calendarHistory, activeSets, workoutPRs live-synced
+      const userDocRef = doc(db, 'users', firebaseUser.uid)
+      snapshotUnsubscribe = onSnapshot(
+        userDocRef,
+        (snapshot) => {
+          if (snapshot.exists() && !cancelled) {
+            const data = snapshot.data()
+            setUser(prev => ({
+              ...prev,
+              profile: {
+                ...prev.profile,
+                ...data,
+              },
+              isProfileComplete: data.isProfileComplete === true,
+              updatedAt: data.updatedAt || prev.updatedAt,
+            }))
+          }
+        },
+        (error) => {
+          console.error('Firestore onSnapshot error:', error)
+        }
+      )
+
       tryFinish()
     })
 
     return () => {
       cancelled = true
+      if (snapshotUnsubscribe) {
+        snapshotUnsubscribe()
+      }
       unsubscribe()
     }
   }, [])
@@ -122,8 +147,14 @@ export function AuthProvider({ children }) {
 
   const handleLogout = useCallback(async () => {
     await logoutUser()
+    // Clean Logout Isolation: clear user-specific localStorage so the next
+    // login hydrates fresh from Firestore users/{uid} rather than stale data
+    if (user?.uid) {
+      localStorage.removeItem(`session_status_${user.uid}`)
+    }
+    localStorage.removeItem('session_status_guest')
     setUser(null)
-  }, [])
+  }, [user])
 
   const value = {
     user,

@@ -99,3 +99,14 @@ export async function deleteCalendarEntry(uid, dateStr) {
     { merge: true }
   )
 }
+
+// ---------------------------------------------------------------------------
+// Bulk calendar history sync — replaces entire calendarHistory map
+// ---------------------------------------------------------------------------
+export async function saveCalendarHistory(uid, history) {
+  await setDoc(
+    doc(db, 'users', uid),
+    { calendarHistory: history, updatedAt: new Date().toISOString() },
+    { merge: true }
+  )
+}

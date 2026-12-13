@@ -9,7 +9,7 @@ import ProfileSetup from './pages/ProfileSetup'
 import MyProfile from './pages/MyProfile'
 import WorkoutCalendar from './pages/WorkoutCalendar'
 import { useState, useEffect, createContext, useContext, useRef } from 'react'
-import { loadUserDoc, createUserDocIfMissing } from './services/firestoreService'
+import { createUserDocIfMissing, saveCalendarHistory } from './services/firestoreService'
 import { auth } from './firebase/config'
 
 const SessionStatusContext = createContext(null)
@@ -53,7 +53,8 @@ export default function App() {
   const [sessionStatus, setSessionStatus] = useState({})
   const isInitialLoad = useRef(true)
 
-  // On auth change: load calendarHistory from Firestore, fall back to localStorage
+  // On auth change: load calendarHistory from Firestore (via user.profile),
+  // fall back to localStorage weekday keys for the Home strip
   useEffect(() => {
     isInitialLoad.current = true
     if (!user) {
@@ -66,33 +67,23 @@ export default function App() {
       isInitialLoad.current = false
       return
     }
-    loadUserDoc(user.uid)
-      .then(data => {
-        const history = data?.calendarHistory || {}
-        // Merge with localStorage weekday keys (mon/tue/etc.) for the Home strip
-        const lsKey = `session_status_${user.uid}`
-        let lsData = {}
-        try { lsData = JSON.parse(localStorage.getItem(lsKey) || '{}') } catch {}
-        // Firestore date keys take precedence; weekday keys come from localStorage
-        const weekdayKeys = ['sun','mon','tue','wed','thu','fri','sat']
-        const weekdayEntries = Object.fromEntries(
-          Object.entries(lsData).filter(([k]) => weekdayKeys.includes(k))
-        )
-        // Filter out null values Firestore may store for deleted entries
-        const cleanHistory = Object.fromEntries(
-          Object.entries(history).filter(([, v]) => v !== null)
-        )
-        setSessionStatus({ ...weekdayEntries, ...cleanHistory })
-      })
-      .catch(() => {
-        try {
-          const stored = localStorage.getItem(`session_status_${user.uid}`)
-          setSessionStatus(stored ? JSON.parse(stored) : {})
-        } catch {
-          setSessionStatus({})
-        }
-      })
-      .finally(() => { isInitialLoad.current = false })
+    // calendarHistory comes from Firestore via AuthContext onSnapshot (user.profile)
+    const history = user?.profile?.calendarHistory || {}
+    // Merge with localStorage weekday keys (mon/tue/etc.) for the Home strip
+    const lsKey = `session_status_${user.uid}`
+    let lsData = {}
+    try { lsData = JSON.parse(localStorage.getItem(lsKey) || '{}') } catch {}
+    // Firestore date keys take precedence; weekday keys come from localStorage
+    const weekdayKeys = ['sun','mon','tue','wed','thu','fri','sat']
+    const weekdayEntries = Object.fromEntries(
+      Object.entries(lsData).filter(([k]) => weekdayKeys.includes(k))
+    )
+    // Filter out null values Firestore may store for deleted entries
+    const cleanHistory = Object.fromEntries(
+      Object.entries(history).filter(([, v]) => v !== null)
+    )
+    setSessionStatus({ ...weekdayEntries, ...cleanHistory })
+    isInitialLoad.current = false
   }, [user])
 
   // Persist weekday keys to localStorage (for Home strip) on every change after initial load
@@ -103,6 +94,27 @@ export default function App() {
       localStorage.setItem(key, JSON.stringify(sessionStatus))
     } catch {}
   }, [sessionStatus, user])
+
+  // Sync sessionStatus calendarHistory (date keys) to Firestore users/{uid}
+  useEffect(() => {
+    if (isInitialLoad.current || !user) return
+    const calendarHistory = {}
+    Object.entries(sessionStatus).forEach(([key, value]) => {
+      // Date keys match YYYY-MM-DD pattern
+      if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+        calendarHistory[key] = value
+      }
+    })
+    // Skip if Firestore already has the same data (prevents loop from snapshot re-init)
+    const existing = user?.profile?.calendarHistory || {}
+    const existingClean = Object.fromEntries(
+      Object.entries(existing).filter(([, v]) => v !== null)
+    )
+    if (JSON.stringify(calendarHistory) === JSON.stringify(existingClean)) return
+    saveCalendarHistory(user.uid, calendarHistory).catch((err) => {
+      console.error('Firestore calendarHistory sync error:', err)
+    })
+  }, [sessionStatus, user, isInitialLoad.current])
 
   const value = {
     sessionStatus,
