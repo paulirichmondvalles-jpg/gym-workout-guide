@@ -63,7 +63,7 @@ export default function SignUp() {
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="John Doe"
+                placeholder="Moon Biceps"
                 className="w-full h-12 bg-zinc-950 border border-zinc-700 rounded-xl px-4 text-zinc-100 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
               />
             </div>
