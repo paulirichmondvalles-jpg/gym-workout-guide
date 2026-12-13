@@ -97,17 +97,16 @@ export default function App() {
   }, [user])
 
   // Handle Google sign-in redirect result (mobile Safari compatible — no popup)
+  // Firebase auto-restores auth state via onAuthStateChanged after redirect.
+  // getRedirectResult clears the pending redirect state.
   useEffect(() => {
     let cancelled = false
     getRedirectResult(auth)
-      .then((result) => {
-        if (result.user && !cancelled) {
-          // Create user doc if this is their first Google sign-in
-          createUserDocIfMissing(result.user.uid, result.user.email)
-        }
+      .then(() => {
+        // Redirect succeeded; onAuthStateChanged will fire with the user
       })
       .catch((error) => {
-        // getRedirectResult throws if no redirect occurred — ignore
+        // auth/no-redirect-result is expected on normal page loads — ignore
         if (error.code !== 'auth/no-redirect-result' && !cancelled) {
           console.error('Google redirect error:', error)
         }

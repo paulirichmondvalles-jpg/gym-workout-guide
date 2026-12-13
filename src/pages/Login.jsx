@@ -22,7 +22,13 @@ export default function Login() {
     setLoading(true)
     setError('')
     try {
-      await loginWithGoogle()
+      const result = await loginWithGoogle()
+      // Popup flow: result is the user — navigate immediately.
+      // Redirect flow (popup-blocked): result is null (user redirected away).
+      // Navigation is handled by App.jsx via getRedirectResult() on return.
+      if (result) {
+        navigate('/', { replace: true })
+      }
     } catch (err) {
       setError(err.message || 'Google sign-in failed')
     } finally {

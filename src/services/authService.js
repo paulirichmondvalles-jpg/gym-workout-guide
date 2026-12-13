@@ -10,6 +10,7 @@
  */
 
 import {
+  signInWithPopup,
   signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -60,15 +61,28 @@ export const DEFAULT_PROFILE = {
 const delay = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Sign in with Google (Firebase: signInWithRedirect with GoogleAuthProvider)
- * Works on mobile Safari (no popup). Redirects to Google and back.
- * After redirect, call getRedirectResult() to retrieve the user.
+ * Sign in with Google.
+ * Tries signInWithPopup first (desktop-friendly). If popup is blocked
+ * (common on mobile Safari), falls back to signInWithRedirect which
+ * works on mobile browsers without popups.
+ * After redirect, call getRedirectResult() on app load to retrieve the user.
  */
 export async function loginWithGoogle() {
   await setPersistence(auth, browserLocalPersistence);
-  await signInWithRedirect(auth, googleProvider);
-  // signInWithRedirect redirects the user away.
-  // The result is handled by getRedirectResult() on app load.
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    await createUserDocIfMissing(result.user.uid, result.user.email);
+    return mapFirebaseUser(result.user);
+  } catch (error) {
+    if (error.code === 'auth/popup-blocked') {
+      // Fallback to redirect for mobile Safari (popups blocked)
+      await signInWithRedirect(auth, googleProvider);
+      // signInWithRedirect redirects the user away.
+      // The result is handled by getRedirectResult() on app load.
+      return null;
+    }
+    throw error;
+  }
 }
 
 /**
