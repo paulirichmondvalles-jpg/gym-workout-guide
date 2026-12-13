@@ -6,8 +6,14 @@ import {
   sendResetEmail,
   logoutUser,
   onAuthStateChange,
-  updateProfile
+  updateProfile,
+  mapFirebaseUser
 } from '../services/authService'
+import { getRedirectResult, onAuthStateChanged } from 'firebase/auth'
+import { auth } from '../firebase/config'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../firebase/config'
+import { createUserDocIfMissing } from '../services/firestoreService'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { storage } from '../firebase/config'
 
@@ -18,11 +24,61 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChange((firebaseUser) => {
-      setUser(firebaseUser || null)
-      setLoading(false)
+    let cancelled = false
+    let redirectDone = false
+    let authStateDone = false
+
+    const tryFinish = () => {
+      if (redirectDone && authStateDone && !cancelled) {
+        setLoading(false)
+      }
+    }
+
+    // Step 1: Resolve any pending Google redirect (mobile Safari / popup-blocked)
+    getRedirectResult(auth)
+      .then(async (result) => {
+        redirectDone = true
+        if (result?.user && !cancelled) {
+          try {
+            await createUserDocIfMissing(result.user.uid, result.user.email)
+          } catch {}
+        }
+        tryFinish()
+      })
+      .catch((error) => {
+        redirectDone = true
+        if (error.code !== 'auth/no-redirect-result' && !cancelled) {
+          console.error('Google redirect error:', error)
+        }
+        tryFinish()
+      })
+
+    // Step 2: Listen for Firebase auth state changes
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      authStateDone = true
+      if (!firebaseUser) {
+        setUser(null)
+        tryFinish()
+        return
+      }
+      const mappedUser = mapFirebaseUser(firebaseUser)
+      try {
+        const userDocRef = doc(db, 'users', firebaseUser.uid)
+        const userSnap = await getDoc(userDocRef)
+        if (userSnap.exists()) {
+          const data = userSnap.data()
+          mappedUser.profile = { ...mappedUser.profile, ...data }
+          mappedUser.isProfileComplete = data.isProfileComplete === true
+        }
+      } catch {}
+      setUser(mappedUser)
+      tryFinish()
     })
-    return unsubscribe
+
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
   }, [])
 
   const handleLoginWithGoogle = useCallback(async () => {

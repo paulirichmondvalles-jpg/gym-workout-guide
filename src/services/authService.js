@@ -68,7 +68,9 @@ const delay = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
  * After redirect, call getRedirectResult() on app load to retrieve the user.
  */
 export async function loginWithGoogle() {
-  await setPersistence(auth, browserLocalPersistence);
+  // Set persistence non-blocking so it never blocks the direct user gesture
+  // that mobile browsers require for popups to open.
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
   try {
     const result = await signInWithPopup(auth, googleProvider);
     await createUserDocIfMissing(result.user.uid, result.user.email);
@@ -76,6 +78,7 @@ export async function loginWithGoogle() {
   } catch (error) {
     if (error.code === 'auth/popup-blocked') {
       // Fallback to redirect for mobile Safari (popups blocked)
+      await setPersistence(auth, browserLocalPersistence);
       await signInWithRedirect(auth, googleProvider);
       // signInWithRedirect redirects the user away.
       // The result is handled by getRedirectResult() on app load.
