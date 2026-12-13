@@ -1,0 +1,93 @@
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import {
+  loginWithGoogle,
+  loginWithEmail,
+  registerWithEmail,
+  sendResetEmail,
+  logoutUser,
+  onAuthStateChange,
+  updateProfile
+} from '../services/authService'
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
+import { storage } from '../firebase/config'
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChange((firebaseUser) => {
+      setUser(firebaseUser || null)
+      setLoading(false)
+    })
+    return unsubscribe
+  }, [])
+
+  const handleLoginWithGoogle = useCallback(async () => {
+    return await loginWithGoogle()
+  }, [])
+
+  const handleLoginWithEmail = useCallback(async (email, password) => {
+    return await loginWithEmail(email, password)
+  }, [])
+
+  const handleRegisterWithEmail = useCallback(async (displayName, email, password) => {
+    return await registerWithEmail(displayName, email, password)
+  }, [])
+
+  const handleResetPassword = useCallback(async (email, quickLocalReset = false, newPassword = null) => {
+    return await sendResetEmail(email, quickLocalReset, newPassword)
+  }, [])
+
+  const handleUpdateProfile = useCallback(async (uid, profileData) => {
+    const { profile, isProfileComplete } = await updateProfile(uid, profileData)
+    setUser(prev => ({
+      ...prev,
+      profile: { ...prev.profile, ...profile },
+      isProfileComplete: true,
+    }))
+  }, [])
+
+  const uploadProfilePhoto = useCallback(async (file) => {
+    if (!user) throw new Error('No user logged in')
+    const fileRef = ref(storage, `profile_photos/${user.uid}/${Date.now()}_${file.name}`)
+    await uploadBytes(fileRef, file)
+    const photoURL = await getDownloadURL(fileRef)
+    await updateProfile(user.uid, { photoURL })
+    setUser(prev => ({
+      ...prev,
+      photoURL,
+      profile: { ...prev.profile, photoURL },
+    }))
+    return photoURL
+  }, [user, updateProfile])
+
+  const handleLogout = useCallback(async () => {
+    await logoutUser()
+    setUser(null)
+  }, [])
+
+  const value = {
+    user,
+    loading,
+    isAuthenticated: !!user,
+    isProfileComplete: user?.isProfileComplete || false,
+    loginWithGoogle: handleLoginWithGoogle,
+    loginWithEmail: handleLoginWithEmail,
+    registerWithEmail: handleRegisterWithEmail,
+    resetPassword: handleResetPassword,
+    updateProfile: handleUpdateProfile,
+    uploadProfilePhoto,
+    logout: handleLogout
+  }
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export const useAuth = () => useContext(AuthContext)
