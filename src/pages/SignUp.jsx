@@ -56,30 +56,6 @@ export default function SignUp() {
         </div>
 
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-2xl">
-          <button
-            onClick={async () => {
-              setLoading(true)
-              setError('')
-              try {
-                await loginWithGoogle()
-              } catch (err) {
-                setError(err.message || 'Google sign-up failed')
-              } finally {
-                setLoading(false)
-              }
-            }}
-            disabled={loading}
-            className="w-full h-12 flex items-center justify-center gap-3 bg-white border border-zinc-700 rounded-xl text-zinc-800 font-bold hover:bg-zinc-100 disabled:opacity-50 transition-colors"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-5.02 3.28-8.31z" />
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.21v2.77c3.06 2.95 7.82 2.95 10.88-.02v-.02z" />
-              <path fill="#FBBC05" d="M5.84 14.09c-.26-.81-.4-1.71-.4-2.66 0-.94.14-1.85.4-2.66H12v4.26H5.84z" />
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.28 1 3.28 4.99 2.21 8.83l3.57 2.77c.87-2.6 3.3-4.45 6.22-4.45z" />
-            </svg>
-            Continue with Google
-          </button>
-
           <form onSubmit={handleEmailSignup} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Full Name / Nickname</label>
@@ -155,6 +131,40 @@ export default function SignUp() {
               className="w-full h-12 bg-orange-500 hover:bg-orange-400 active:bg-orange-600 disabled:opacity-50 rounded-xl font-bold text-white transition-colors"
             >
               {loading ? 'Creating...' : 'Create Account'}
+            </button>
+
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-zinc-800"></span>
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-zinc-900 px-2 text-zinc-500">or continue with</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setLoading(true)
+                setError('')
+                try {
+                  await loginWithGoogle()
+                } catch (err) {
+                  setError(err.message || 'Google sign-up failed')
+                } finally {
+                  setLoading(false)
+                }
+              }}
+              disabled={loading}
+              className="w-full h-12 flex items-center justify-center gap-3 bg-white border border-zinc-700 rounded-xl text-zinc-800 font-bold hover:bg-zinc-100 disabled:opacity-50 transition-colors"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" className="shrink-0">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-5.02 3.28-8.31z" />
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.21v2.77c3.06 2.95 7.82 2.95 10.88-.02v-.02z" />
+                <path fill="#FBBC05" d="M5.84 14.09c-.26-.81-.4-1.71-.4-2.66 0-.94.14-1.85.4-2.66H12v4.26H5.84z" />
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.28 1 3.28 4.99 2.21 8.83l3.57 2.77c.87-2.6 3.3-4.45 6.22-4.45z" />
+              </svg>
+              Continue with Google
             </button>
           </form>
 
