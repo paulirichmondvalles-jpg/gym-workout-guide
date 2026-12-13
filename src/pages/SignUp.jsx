@@ -51,7 +51,7 @@ export default function SignUp() {
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
           <img src="/logo.png" alt="Moonster Gym Logo" className="h-48 w-48 mb-4 block mx-auto" />
-          <h1 className="text-3xl font-bold text-orange-500 mb-2">Moonster Gym</h1>
+          <h1 className="text-5xl sm:text-6xl font-black uppercase tracking-wider bg-gradient-to-b from-orange-400 via-orange-500 to-amber-600 bg-clip-text text-transparent drop-shadow-[0_2px_8px_rgba(249,115,22,0.4)] mb-2" style={{ fontFamily: "'Bebas Neue', 'Barlow Condensed', sans-serif" }}>Moonster Gym</h1>
           <p className="text-zinc-400 text-center max-w-md">Train smarter. Get stronger. Your personalized gym workout companion.</p>
         </div>
 

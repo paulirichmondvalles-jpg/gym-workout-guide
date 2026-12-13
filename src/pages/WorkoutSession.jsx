@@ -56,6 +56,8 @@ export default function WorkoutSession() {
     cardRefs.current.forEach(handle => handle?.resetSets())
   }, [])
 
+  const { show: showToast } = useToast()
+
   const handleDone = useCallback(() => {
     if (!day || !dayKey) {
       navigate('/')
@@ -90,10 +92,11 @@ export default function WorkoutSession() {
     }
 
     setSessionStatus(prev => ({ ...prev, [dayKey]: status, [dateStr]: status }))
+    if (checkedSets === totalSets && totalSets > 0) {
+      showToast('Workout session completed! Great job.', { type: 'success' })
+    }
     navigate('/')
-  }, [day, dayKey, navigate, getSessionCompletion, setSessionStatus, user])
-
-  const { show: showToast } = useToast()
+  }, [day, dayKey, navigate, getSessionCompletion, setSessionStatus, user, showToast])
 
   const handleReset = useCallback(() => {
     resetAllSets()
