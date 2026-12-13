@@ -55,6 +55,7 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   const timerRef = useRef(null)
   const audioCtxRef = useRef(null)
   const visibilityRef = useRef(null)
+  const prInputRef = useRef(null)
 
   const parseRestSeconds = useCallback((restStr) => {
     const match = restStr.match(/(\d+(?:\.\d+)?)\s*–\s*(\d+(?:\.\d+)?)\s*min/)
@@ -170,6 +171,8 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
     setPr(draft)
     localStorage.setItem(prKey, draft)
     setEditing(false)
+    prInputRef.current?.blur()
+    window.scrollTo({ left: 0, behavior: 'smooth' })
     if (user) fsSavePR(user.uid, exercise.id, draft).catch(() => {})
   }
 
@@ -352,10 +355,12 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
           <>
             <input
               autoFocus
+              ref={prInputRef}
               value={draft}
               onChange={e => setDraft(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && savePRValue()}
-              className="flex-1 min-w-0 bg-zinc-700 rounded-lg px-2 py-1 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+              onBlur={() => window.scrollTo({ left: 0, behavior: 'smooth' })}
+              className="flex-1 min-w-0 bg-zinc-700 rounded-lg px-2 py-1 text-base text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-500"
             />
             <button onClick={savePRValue} className="shrink-0 text-xs font-bold text-green-400 hover:text-green-300 px-1">✓</button>
             <button onClick={() => setEditing(false)} className="shrink-0 text-xs font-bold text-zinc-500 hover:text-zinc-300 px-1">✕</button>
