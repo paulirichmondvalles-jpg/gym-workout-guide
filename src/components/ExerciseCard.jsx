@@ -45,6 +45,15 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   const completedSetsRef = useRef(completedSets)
   useEffect(() => { completedSetsRef.current = completedSets }, [completedSets])
 
+  // Re-hydrate sets from Firestore when snapshot updates (cross-device sync)
+  useEffect(() => {
+    const firestoreSets = user?.profile?.activeSets?.[storageKey]
+    if (Array.isArray(firestoreSets)) {
+      setCompletedSets(firestoreSets)
+      completedSetsRef.current = firestoreSets
+    }
+  }, [user?.profile?.activeSets?.[storageKey]]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Rest timer state (timestamp-based for sleep-safe countdown)
   const [endTime, setEndTime] = useState(null)
   const [isTimerRunning, setIsTimerRunning] = useState(false)

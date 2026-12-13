@@ -54,7 +54,8 @@ export default function App() {
   const isInitialLoad = useRef(true)
 
   // On auth change: load calendarHistory from Firestore (via user.profile),
-  // fall back to localStorage weekday keys for the Home strip
+  // derive weekday keys from current-week date entries so Firestore is the
+  // single source of truth across all devices.
   useEffect(() => {
     isInitialLoad.current = true
     if (!user) {
@@ -67,22 +68,34 @@ export default function App() {
       isInitialLoad.current = false
       return
     }
+
     // calendarHistory comes from Firestore via AuthContext onSnapshot (user.profile)
     const history = user?.profile?.calendarHistory || {}
-    // Merge with localStorage weekday keys (mon/tue/etc.) for the Home strip
-    const lsKey = `session_status_${user.uid}`
-    let lsData = {}
-    try { lsData = JSON.parse(localStorage.getItem(lsKey) || '{}') } catch {}
-    // Firestore date keys take precedence; weekday keys come from localStorage
-    const weekdayKeys = ['sun','mon','tue','wed','thu','fri','sat']
-    const weekdayEntries = Object.fromEntries(
-      Object.entries(lsData).filter(([k]) => weekdayKeys.includes(k))
-    )
+
     // Filter out null values Firestore may store for deleted entries
     const cleanHistory = Object.fromEntries(
       Object.entries(history).filter(([, v]) => v !== null)
     )
-    setSessionStatus({ ...weekdayEntries, ...cleanHistory })
+
+    // Derive weekday keys (mon/tue/etc.) from current-week date entries in Firestore
+    // so the Home week strip reflects cloud data on any device
+    const DAY_KEY_FROM_JS = ['sun','mon','tue','wed','thu','fri','sat']
+    const now = new Date()
+    const currentSunday = new Date(now)
+    currentSunday.setDate(now.getDate() - now.getDay())
+    currentSunday.setHours(0, 0, 0, 0)
+
+    const derivedWeekdayKeys = {}
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(currentSunday)
+      d.setDate(currentSunday.getDate() + i)
+      const dateStr = `${d.getFullYear()}-${(d.getMonth()+1).toString().padStart(2,'0')}-${d.getDate().toString().padStart(2,'0')}`
+      if (cleanHistory[dateStr]) {
+        derivedWeekdayKeys[DAY_KEY_FROM_JS[i]] = cleanHistory[dateStr]
+      }
+    }
+
+    setSessionStatus({ ...cleanHistory, ...derivedWeekdayKeys })
     isInitialLoad.current = false
   }, [user])
 
@@ -100,11 +113,11 @@ export default function App() {
     if (isInitialLoad.current || !user) return
     const calendarHistory = {}
     Object.entries(sessionStatus).forEach(([key, value]) => {
-      // Date keys match YYYY-MM-DD pattern
       if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
         calendarHistory[key] = value
       }
     })
+    if (Object.keys(calendarHistory).length === 0) return
     // Skip if Firestore already has the same data (prevents loop from snapshot re-init)
     const existing = user?.profile?.calendarHistory || {}
     const existingClean = Object.fromEntries(
@@ -114,7 +127,7 @@ export default function App() {
     saveCalendarHistory(user.uid, calendarHistory).catch((err) => {
       console.error('Firestore calendarHistory sync error:', err)
     })
-  }, [sessionStatus, user, isInitialLoad.current])
+  }, [sessionStatus, user])
 
   const value = {
     sessionStatus,
