@@ -207,8 +207,12 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
   }, [selectedDuration, timerStorageKey, notificationRequested, exercise.id, onTimerStart])
 
   const pauseTimer = useCallback(() => {
+    if (endTime) {
+      const rem = Math.max(0, Math.ceil((endTime - Date.now()) / 1000))
+      setRemaining(rem)
+      localStorage.setItem(timerStorageKey(), JSON.stringify({ endTime }))
+    }
     setIsTimerRunning(false)
-    if (endTime) localStorage.setItem(timerStorageKey(), JSON.stringify({ endTime }))
   }, [endTime, timerStorageKey])
 
   const resetTimer = useCallback(() => {
@@ -395,8 +399,8 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
       )}
 
       {/* Set Tracker & Rest Timer Bar */}
-      <div className="mt-4 pt-4 border-t border-zinc-800/80 flex items-center justify-between gap-3">
-        {/* Left: Set Checkboxes */}
+      <div className="mt-4 pt-4 border-t border-zinc-800/80 flex flex-col gap-3">
+        {/* Set Checkboxes */}
         <div className="flex items-center gap-2 flex-wrap">
           {completedSets.map((checked, i) => (
             <button
@@ -412,6 +416,8 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
             </button>
           ))}
         </div>
+
+        {/* Rest Timer Row */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Timer button */}
           <button
@@ -421,7 +427,8 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
               } else if (isTimerRunning) {
                 pauseTimer()
               } else if (endTime) {
-                startTimer(remaining)
+                const rem = Math.max(0, Math.ceil((endTime - Date.now()) / 1000))
+                startTimer(rem)
               } else {
                 startTimer()
               }
@@ -438,19 +445,19 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
             </span>
           </button>
 
-          {/* Duration selector */}
+          {/* Duration presets */}
           <div className="flex items-center gap-1">
             {[60, 90, 120, 180].map(seconds => (
               <button
                 key={seconds}
                 onClick={() => selectDuration(seconds)}
-                className={`w-8 h-8 rounded text-[10px] font-bold transition-all ${
+                className={`w-9 h-9 rounded text-[10px] font-bold transition-all ${
                   selectedDuration === seconds
                     ? 'bg-orange-500 text-white border-orange-500'
                     : 'bg-zinc-800 border border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'
                 }`}
               >
-                {seconds === 60 ? '1m' : seconds === 90 ? '1.5m' : seconds === 120 ? '2m' : '3m'}
+                {seconds === 60 ? '1m' : seconds === 90 ? '1:30' : seconds === 120 ? '2m' : '3m'}
               </button>
             ))}
           </div>
@@ -458,7 +465,7 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
           {/* Reset timer */}
           <button
             onClick={resetTimer}
-            className="w-8 h-8 rounded bg-zinc-800 border border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200 flex items-center justify-center"
+            className="w-9 h-9 rounded bg-zinc-800 border border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200 flex items-center justify-center text-base"
           >
             ⟳
           </button>
