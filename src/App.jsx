@@ -65,7 +65,7 @@ export default function App() {
       } catch {
         setSessionStatus({})
       }
-      isInitialLoad.current = false
+      setTimeout(() => { isInitialLoad.current = false }, 0)
       return
     }
 
@@ -96,7 +96,8 @@ export default function App() {
     }
 
     setSessionStatus({ ...cleanHistory, ...derivedWeekdayKeys })
-    isInitialLoad.current = false
+    // Defer so sync effects don't fire before initial hydration settles
+    setTimeout(() => { isInitialLoad.current = false }, 0)
   }, [user])
 
   // Persist weekday keys to localStorage (for Home strip) on every change after initial load
@@ -109,6 +110,8 @@ export default function App() {
   }, [sessionStatus, user])
 
   // Sync sessionStatus calendarHistory (date keys) to Firestore users/{uid}
+  // Only fires when a date key actually changes value — prevents write loops
+  const lastSyncedRef = useRef('{}')
   useEffect(() => {
     if (isInitialLoad.current || !user) return
     const calendarHistory = {}
@@ -118,12 +121,9 @@ export default function App() {
       }
     })
     if (Object.keys(calendarHistory).length === 0) return
-    // Skip if Firestore already has the same data (prevents loop from snapshot re-init)
-    const existing = user?.profile?.calendarHistory || {}
-    const existingClean = Object.fromEntries(
-      Object.entries(existing).filter(([, v]) => v !== null)
-    )
-    if (JSON.stringify(calendarHistory) === JSON.stringify(existingClean)) return
+    const serialized = JSON.stringify(calendarHistory)
+    if (serialized === lastSyncedRef.current) return
+    lastSyncedRef.current = serialized
     saveCalendarHistory(user.uid, calendarHistory).catch((err) => {
       console.error('Firestore calendarHistory sync error:', err)
     })

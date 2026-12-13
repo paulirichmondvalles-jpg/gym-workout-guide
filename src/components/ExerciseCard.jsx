@@ -289,18 +289,16 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
     const anyChecked = newSets.some(Boolean)
     if (anyChecked) {
       setSessionStatus(prev => {
-        if (prev[dayKey] === 'done') return prev
+        if (prev[dayKey] === 'done' || prev[dayKey] === 'missed') return prev
         return { ...prev, [dayKey]: 'partial' }
       })
       writeDateKey('partial')
     } else {
       setSessionStatus(prev => {
-        if (prev[dayKey] === 'partial') {
-          const next = { ...prev }
-          delete next[dayKey]
-          return next
-        }
-        return prev
+        if (prev[dayKey] === 'done' || prev[dayKey] === 'missed') return prev
+        const next = { ...prev }
+        delete next[dayKey]
+        return next
       })
       writeDateKey(null)
     }

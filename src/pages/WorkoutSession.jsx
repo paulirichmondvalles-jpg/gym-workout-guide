@@ -140,6 +140,17 @@ export default function WorkoutSession() {
           <p className="text-[10px] font-bold tracking-widest uppercase text-zinc-500 truncate">{DAY_PAIRS[type]}</p>
           <p className={`text-sm font-black truncate ${ac.title}`}>{workout.label} — {workout.subtitle}</p>
         </div>
+        {(() => {
+          const s = sessionStatus[dayKey]
+          if (!s) return null
+          const pill = s === 'done'
+            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+            : s === 'partial'
+            ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+            : 'bg-red-500/20 text-red-400 border-red-500/40'
+          const label = s === 'done' ? '✓ Done' : s === 'partial' ? '⚠ Partial' : '✗ Missed'
+          return <span className={`shrink-0 text-[10px] font-bold border rounded-full px-2 py-0.5 ${pill}`}>{label}</span>
+        })()}
       </div>
 
       {/* Exercise list */}
