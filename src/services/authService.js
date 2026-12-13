@@ -10,7 +10,7 @@
  */
 
 import {
-  signInWithPopup,
+  signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -18,6 +18,7 @@ import {
   onAuthStateChanged,
   browserLocalPersistence,
   setPersistence,
+  getRedirectResult,
 } from "firebase/auth";
 import { GoogleAuthProvider } from "firebase/auth";
 import { auth, db, googleProvider } from "../firebase/config";
@@ -59,15 +60,15 @@ export const DEFAULT_PROFILE = {
 const delay = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Sign in with Google (Firebase: signInWithPopup with GoogleAuthProvider)
- * LocalStorage fallback: creates/returns a demo Gmail user
+ * Sign in with Google (Firebase: signInWithRedirect with GoogleAuthProvider)
+ * Works on mobile Safari (no popup). Redirects to Google and back.
+ * After redirect, call getRedirectResult() to retrieve the user.
  */
 export async function loginWithGoogle() {
   await setPersistence(auth, browserLocalPersistence);
-  const result = await signInWithPopup(auth, googleProvider);
-  // Create doc if this is their first Google sign-in
-  await createUserDocIfMissing(result.user.uid, result.user.email)
-  return mapFirebaseUser(result.user);
+  await signInWithRedirect(auth, googleProvider);
+  // signInWithRedirect redirects the user away.
+  // The result is handled by getRedirectResult() on app load.
 }
 
 /**
@@ -210,3 +211,5 @@ export function mapFirebaseUser(firebaseUser) {
     isProfileComplete: false,
   };
 }
+
+export { getRedirectResult };

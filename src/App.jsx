@@ -9,7 +9,9 @@ import ProfileSetup from './pages/ProfileSetup'
 import MyProfile from './pages/MyProfile'
 import WorkoutCalendar from './pages/WorkoutCalendar'
 import { useState, useEffect, createContext, useContext, useRef } from 'react'
-import { loadUserDoc } from './services/firestoreService'
+import { loadUserDoc, createUserDocIfMissing } from './services/firestoreService'
+import { getRedirectResult } from './services/authService'
+import { auth } from './firebase/config'
 
 const SessionStatusContext = createContext(null)
 
@@ -93,6 +95,25 @@ export default function App() {
       })
       .finally(() => { isInitialLoad.current = false })
   }, [user])
+
+  // Handle Google sign-in redirect result (mobile Safari compatible — no popup)
+  useEffect(() => {
+    let cancelled = false
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result.user && !cancelled) {
+          // Create user doc if this is their first Google sign-in
+          createUserDocIfMissing(result.user.uid, result.user.email)
+        }
+      })
+      .catch((error) => {
+        // getRedirectResult throws if no redirect occurred — ignore
+        if (error.code !== 'auth/no-redirect-result' && !cancelled) {
+          console.error('Google redirect error:', error)
+        }
+      })
+    return () => { cancelled = true }
+  }, [])
 
   // Persist weekday keys to localStorage (for Home strip) on every change after initial load
   useEffect(() => {
