@@ -4,3 +4,4 @@ dist
 *.PNG
 *.png
 !public/logo.png
+node_modules

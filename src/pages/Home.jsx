@@ -74,7 +74,7 @@ export default function Home() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
           <img
-            src="/my logo/Moonster Gym.png"
+            src="/logo.png"
             alt="Gym Logo"
             className="h-14 w-14 object-cover rounded-lg"
           />

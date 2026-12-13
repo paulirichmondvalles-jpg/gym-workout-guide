@@ -51,7 +51,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-zinc-950 p-4">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
-          <img src="/my logo/Moonster Gym.png" alt="Moonster Gym Logo" className="h-48 w-48 mb-4 block mx-auto" />
+          <img src="/logo.png" alt="Moonster Gym Logo" className="h-48 w-48 mb-4 block mx-auto" />
           <h1 className="text-3xl font-bold text-orange-500 mb-2">Moonster Gym</h1>
           <p className="text-zinc-400 text-center max-w-md">Train smarter. Get stronger. Your personalized gym workout companion.</p>
         </div>
