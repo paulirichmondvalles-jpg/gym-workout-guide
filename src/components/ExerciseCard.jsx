@@ -191,7 +191,7 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
 
   const startTimer = useCallback((duration = selectedDuration) => {
     // Notify parent so it can pause any other running timer (single active timer enforcement)
-    onTimerStart?.(exercise.id)
+    try { onTimerStart?.(exercise.id) } catch {}
     // Mobile: resume AudioContext on user gesture (iOS requires this)
     if (audioCtxRef.current) {
       try { audioCtxRef.current.resume() } catch {}

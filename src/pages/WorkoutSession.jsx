@@ -49,7 +49,7 @@ export default function WorkoutSession() {
     cardRefs.current.forEach((ref, i) => {
       const ex = workout.exercises[i]
       if (ref && ref.pauseTimer && ex.id !== startedExerciseId) {
-        ref.pauseTimer()
+        try { ref.pauseTimer() } catch {}
       }
     })
   }, [workout.exercises])
