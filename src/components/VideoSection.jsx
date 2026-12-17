@@ -1,7 +1,8 @@
-﻿import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 export default function VideoSection({ defaultVideoFile }) {
   const videoRef = useRef(null)
+  const [videoError, setVideoError] = useState(false)
   const videoUrl = defaultVideoFile ? encodeURI("/videos/" + defaultVideoFile) : null
 
   if (!videoUrl) return null
@@ -36,10 +37,16 @@ export default function VideoSection({ defaultVideoFile }) {
         ref={videoRef}
         src={videoUrl}
         controls
-        className="w-full h-full bg-black"
+        preload="metadata"
         playsInline
+        className="w-full h-full bg-black"
+        onError={() => setVideoError(true)}
       />
+      {videoError && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-zinc-400 bg-zinc-900/90">
+          <p className="text-sm mb-2">Video unavailable</p>
+        </div>
+      )}
     </div>
   )
 }
-

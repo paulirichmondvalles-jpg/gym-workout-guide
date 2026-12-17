@@ -377,7 +377,7 @@ export default forwardRef(function ExerciseCard({ exercise, index, accentColor, 
         <span className="font-semibold text-zinc-300">Muscles: </span>{exercise.muscles}
       </p>
 
-      <VideoSection defaultVideoFile={exercise.videoFile} />
+      <VideoSection defaultVideoFile={exercise.videoFile} videoSourceUrl={exercise.videoSourceUrl} />
 
       {exercise.videoSource && (
         <p className="text-[11px] text-zinc-500 mt-1.5">
@@ -483,3 +483,4 @@ function Stat({ label, value }) {
     </div>
   )
 }
+
